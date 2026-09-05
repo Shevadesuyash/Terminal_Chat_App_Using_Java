@@ -31,6 +31,7 @@ public class Client {
 
       while (socket.isConnected()) {
         String messageToSend = sc.nextLine();
+        if (messageToSend.isBlank() || messageToSend.isEmpty()) continue;
         bufferedWriter.write(userName + " : " + messageToSend);
         bufferedWriter.newLine();
         bufferedWriter.flush();
@@ -51,6 +52,7 @@ public class Client {
                 while (socket.isConnected()) {
                   try {
                     msgFromGroupChat = bufferedReader.readLine();
+                    if (msgFromGroupChat.equals("\\exit")) System.exit(0);
                     System.out.println(msgFromGroupChat);
                   } catch (IOException e) {
                     System.out.println(e.getMessage());

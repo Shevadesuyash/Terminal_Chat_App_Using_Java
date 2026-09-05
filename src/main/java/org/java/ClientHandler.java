@@ -6,6 +6,8 @@ import java.util.ArrayList;
 
 public class ClientHandler implements Runnable {
   public static ArrayList<ClientHandler> clientHandlers = new ArrayList<>();
+  private final String helpMessage =
+      "Enter '\\help' for help. \nEnter '\\exit' to left the chat.\nDon't use \\ in chat message other wise message will not send";
   private Socket socket;
   private BufferedWriter bufferedWriter;
   private BufferedReader bufferedReader;
@@ -19,6 +21,8 @@ public class ClientHandler implements Runnable {
       this.clientUserName = bufferedReader.readLine();
       clientHandlers.add(this);
       broadcastClientMessage("Server : " + clientUserName + " has enter in Chat !");
+      System.out.println(clientUserName + " has enter in Chat !");
+      broadcastMessageToIndividualClient(helpMessage, this.clientUserName);
 
     } catch (IOException e) {
       System.out.println("Error for user : " + this.clientUserName + " : " + e.getMessage());
@@ -41,15 +45,34 @@ public class ClientHandler implements Runnable {
 
   private void broadcastClientMessage(String message) {
     for (ClientHandler clientHandler : clientHandlers) {
-      try {
-        if (!clientHandler.clientUserName.equals(clientUserName)) {
-          clientHandler.bufferedWriter.write(message);
-          clientHandler.bufferedWriter.newLine();
-          clientHandler.bufferedWriter.flush();
+
+      if (!clientHandler.clientUserName.equals(clientUserName)) {
+        broadcastMessage(clientHandler, message);
+      }
+    }
+  }
+
+  private void broadcastMessage(ClientHandler clientHandler, String message) {
+    try {
+      clientHandler.bufferedWriter.write(message);
+      clientHandler.bufferedWriter.newLine();
+      clientHandler.bufferedWriter.flush();
+    } catch (IOException e) {
+      System.out.println("Error for user : " + this.clientUserName + " : " + e.getMessage());
+      closeEveryThing(socket, bufferedWriter, bufferedReader);
+    }
+  }
+
+  private void broadcastMessageToIndividualClient(String message, String clientUserName) {
+    if (this.clientUserName.equalsIgnoreCase(clientUserName)) {
+      broadcastMessage(this, message);
+    } else {
+
+      for (ClientHandler clientHandler : clientHandlers) {
+
+        if (clientHandler.clientUserName.equals(clientUserName)) {
+          broadcastMessage(clientHandler, message);
         }
-      } catch (IOException e) {
-        System.out.println("Error for user : " + this.clientUserName + " : " + e.getMessage());
-        closeEveryThing(socket, bufferedWriter, bufferedReader);
       }
     }
   }
@@ -57,6 +80,7 @@ public class ClientHandler implements Runnable {
   public void leftClientProcess() {
     clientHandlers.remove(this);
     broadcastClientMessage("Server : " + clientUserName + " has left the chat ");
+    System.out.println(clientUserName + " has left the chat ");
   }
 
   @Override
@@ -67,6 +91,7 @@ public class ClientHandler implements Runnable {
       try {
 
         messageFromClient = bufferedReader.readLine();
+        if (isMessageActivities(messageFromClient)) continue;
         broadcastClientMessage(messageFromClient);
       } catch (IOException e) {
         System.out.println("Error for user : " + this.clientUserName + " : " + e.getMessage());
@@ -74,5 +99,19 @@ public class ClientHandler implements Runnable {
         break;
       }
     }
+  }
+
+  private boolean isMessageActivities(String message) {
+
+    if (!message.contains("\\")) return false;
+    if (message.contains("\\exit")) {
+      broadcastMessageToIndividualClient("\\exit", this.clientUserName);
+      // closeEveryThing(this.socket, this.bufferedWriter, this.bufferedReader);
+    } else if (message.contains("\\help")) {
+      broadcastMessageToIndividualClient(helpMessage, this.clientUserName);
+    } else {
+      broadcastMessageToIndividualClient(helpMessage, this.clientUserName);
+    }
+    return true;
   }
 }
